@@ -13,6 +13,10 @@ import { launchServer } from "./lib/launcher.js";
 // OpenClaw and MCP expose identical tool schemas, REST routes, auth, and response
 // shaping, so they cannot drift.
 import { TOOL_DEFS, runTool, adaptResponse } from "./lib/mcp-tool-contracts.mjs";
+import { createRequire } from 'module';
+
+const require = createRequire(import.meta.url);
+
 // Get plugin directory - works in both ESM and CJS contexts
 const getPluginDir = () => {
     try {
@@ -310,4 +314,4 @@ export default function register(api) {
             });
         }, { commands: ["camofox"] });
     }
-}
+};

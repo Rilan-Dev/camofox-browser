@@ -10,7 +10,13 @@ permissions:
   contents: read
 
 jobs:
+  source-integrity:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/source-integrity.yml
+
   unit:
+    needs: source-integrity
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -50,6 +56,7 @@ jobs:
 
 
   windows-process-cleanup:
+    needs: source-integrity
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -80,6 +87,7 @@ jobs:
           CI: true
 
   e2e:
+    needs: source-integrity
     runs-on: ubuntu-latest
     strategy:
       matrix:
@@ -132,6 +140,7 @@ jobs:
           CI: true
 
   windows-e2e:
+    needs: source-integrity
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -162,8 +171,8 @@ jobs:
           CI: true
 
   notify-agenthook:
-    needs: [unit, windows-process-cleanup, e2e, windows-e2e]
-    if: always()
+    needs: [source-integrity, unit, windows-process-cleanup, e2e, windows-e2e]
+    if: ${{ always() && needs.source-integrity.result == 'success' }}
     uses: ./.github/workflows/agenthook-notify.yml
     with:
       kind: ci

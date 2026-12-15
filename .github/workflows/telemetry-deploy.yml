@@ -8,7 +8,13 @@ on:
   workflow_dispatch: # manual trigger for initial deploy / redeploy
 
 jobs:
+  source-integrity:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/source-integrity.yml
+
   deploy:
+    needs: source-integrity
     runs-on: ubuntu-latest
     name: Deploy to Cloudflare Workers
     steps:
@@ -29,8 +35,8 @@ jobs:
           workingDirectory: workers/crash-reporter
 
   notify-agenthook:
-    needs: [deploy]
-    if: always()
+    needs: [source-integrity, deploy]
+    if: ${{ always() && needs.source-integrity.result == 'success' }}
     uses: ./.github/workflows/agenthook-notify.yml
     with:
       kind: deploy

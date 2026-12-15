@@ -19,6 +19,7 @@ import { extractPageStructure, attachStructureRefs } from './lib/page-structure.
 import {
   MAX_DOWNLOAD_INLINE_BYTES,
   clearTabDownloads,
+  disposeTabDownloads,
   clearSessionDownloads,
   attachDownloadListener,
   attachNavigationResponseTracker,
@@ -1691,7 +1692,7 @@ async function destroyTimedOutTab(session, tabId, reason, userId) {
   log('warn', 'destroying timed-out tab', { tabId, listItemId, toolCalls: tabState.toolCalls, reason });
   try {
     await safePageClose(tabState.page);
-    await clearTabDownloads(tabState);
+    await disposeTabDownloads(tabState);
   } catch (err) {
     log('warn', 'timed-out tab cleanup failed', { tabId, error: err.message });
   } finally {
@@ -1942,7 +1943,7 @@ async function camofoxPressureCleanup(options = {}) {
       const lockState = pressureLockState(item.tabId);
       if (lockState.active || lockState.queued > 0) continue;
       if (item.tabState.navigateAbort) item.tabState.navigateAbort.abort();
-      await clearTabDownloads(item.tabState).catch(() => {});
+      await disposeTabDownloads(item.tabState).catch(() => {});
       await safePageClose(item.tabState.page);
       item.group.delete(item.tabId);
       sessionTabCounts.set(item.userId, Math.max(0, (sessionTabCounts.get(item.userId) || 0) - 1));
@@ -3298,7 +3299,7 @@ app.post('/tabs/:tabId/navigate', async (req, res) => {
             releasePageLease(session, replacementLease);
             if (!replacementAttached) await safePageClose(replacementPage);
           }
-          await clearTabDownloads(previousTabState).catch(() => {});
+          await disposeTabDownloads(previousTabState).catch(() => {});
           await safePageClose(previousTabState.page);
           refreshActiveTabsGauge();
         };
@@ -5715,7 +5716,7 @@ app.delete('/tabs/:tabId', async (req, res) => {
     const found = session && findTab(session, req.params.tabId);
     if (found) {
       if (found.tabState.navigateAbort) found.tabState.navigateAbort.abort();
-      await clearTabDownloads(found.tabState);
+      await disposeTabDownloads(found.tabState);
       await safePageClose(found.tabState.page);
       found.group.delete(req.params.tabId);
       { const _l = tabLocks.get(req.params.tabId); if (_l) _l.drain(); tabLocks.delete(req.params.tabId); refreshTabLockQueueDepth(); }
@@ -5775,7 +5776,7 @@ app.delete('/tabs/group/:listItemId', async (req, res) => {
     const group = session?.tabGroups.get(req.params.listItemId);
     if (group) {
       for (const [tabId, tabState] of group) {
-        await clearTabDownloads(tabState);
+        await disposeTabDownloads(tabState);
         await safePageClose(tabState.page);
         const lock = tabLocks.get(tabId);
         if (lock) {

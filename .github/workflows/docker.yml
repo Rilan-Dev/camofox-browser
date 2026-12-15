@@ -14,7 +14,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  source-integrity:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/source-integrity.yml
+
   docker:
+    needs: source-integrity
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -53,8 +59,8 @@ jobs:
           cache-to: type=gha,mode=max
 
   notify-agenthook:
-    needs: [docker]
-    if: always()
+    needs: [source-integrity, docker]
+    if: ${{ always() && needs.source-integrity.result == 'success' }}
     uses: ./.github/workflows/agenthook-notify.yml
     with:
       kind: deploy

@@ -10,7 +10,13 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  source-integrity:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/source-integrity.yml
+
   test:
+    needs: source-integrity
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -111,8 +117,8 @@ jobs:
         run: npm publish --provenance --access public
 
   notify-agenthook:
-    needs: [test, publish]
-    if: always()
+    needs: [source-integrity, test, publish]
+    if: ${{ always() && needs.source-integrity.result == 'success' }}
     uses: ./.github/workflows/agenthook-notify.yml
     with:
       kind: release

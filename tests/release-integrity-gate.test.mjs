@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,mkdirSync,writeFileSync,copyFileSync,rmSync,symlinkSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {execFileSync,spawnSync} from 'node:child_process';
+const fixture=t=>{
+ const d=mkdtempSync(join(tmpdir(),'engine-gate-qa-'));t.after(()=>rmSync(d,{recursive:true,force:true}));
+ const put=(p,s)=>writeFileSync(join(d,p),s);
+ mkdirSync(join(d,'scripts'));mkdirSync(join(d,'tools/windows-utm'),{recursive:true});
+ copyFileSync(new URL('../scripts/release-integrity-gate.mjs',import.meta.url),join(d,'scripts/release-integrity-gate.mjs'));
+ put('package.json','{"scripts":{"start":"node server.js"}}');put('.gitignore','.env\n.env.*\n');put('tools/windows-utm/build-fat-bootstrap.py','import pathlib\n');
+ execFileSync('git',['init','-q','--template='],{cwd:d});execFileSync('git',['add','-f','.'],{cwd:d});
+ const run=()=>spawnSync(process.execPath,['scripts/release-integrity-gate.mjs'],{cwd:d,encoding:'utf8'});
+ return {d,put,run};
+};
+test('accepts clean synthetic worktree',t=>assert.equal(fixture(t).run().status,0));
+test('rejects unexpected root marker',t=>{const f=fixture(t);f.put('init','synthetic marker');assert.notEqual(f.run().status,0);});
+test('rejects unexpected loader directory',t=>{const f=fixture(t);mkdirSync(join(f.d,'tools/windows-utm/utils'));assert.notEqual(f.run().status,0);});
+test('rejects script chain without executing it',t=>{const f=fixture(t);f.put('package.json','{"scripts":{"start":"node init && node server.js"}}');assert.notEqual(f.run().status,0);});
+test('rejects missing tracked file',t=>{const f=fixture(t);rmSync(join(f.d,'package.json'));assert.notEqual(f.run().status,0);});
+test('rejects redirected tracked file',t=>{const f=fixture(t);rmSync(join(f.d,'package.json'));symlinkSync('.gitignore',join(f.d,'package.json'));assert.notEqual(f.run().status,0);});

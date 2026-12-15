@@ -69,6 +69,28 @@ try {
   violation('.gitignore', `unreadable or missing — ${error.message}`);
 }
 
+// Verify effective ignore policy, not just the presence of two literal lines.
+const directories = new Set(['']);
+for (const path of tracked) {
+  const parts = path.split('/');
+  const name = parts.pop();
+  if (/^\.env(?:\.|$)/.test(name) && name !== '.env.example') {
+    violation('tracked environment file', path);
+  }
+  for (let i = 1; i <= parts.length; i++) directories.add(parts.slice(0, i).join('/'));
+}
+const probes = [...directories].flatMap(dir =>
+  ['.env', '.env.local', '.env.production', '.env.release-integrity-probe'].map(name => dir ? dir + '/' + name : name));
+try {
+  // No file contents are read. --no-index also checks paths already tracked.
+  const ignored = new Set(execFileSync('git', ['-c','core.excludesFile=/dev/null','check-ignore','--no-index','--stdin','-z'], {
+    cwd: ROOT, input: probes.join('\0') + '\0', encoding: 'utf8', maxBuffer: 1 << 24
+  }).split('\0').filter(Boolean));
+  for (const path of probes) if (!ignored.has(path)) violation('effective environment ignore', path);
+} catch {
+  violation('effective environment ignore', 'Git ignore verification failed or no probes were ignored');
+}
+
 // -- invariant 4: dead-drop loader directory absent -------------------------
 if (entry('tools/windows-utm/utils')) violation('windows-utm utils', 'unexpected loader directory or file in worktree');
 for (const path of tracked.filter((p) => /^tools\/windows-utm\/utils\//.test(p))) {

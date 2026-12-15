@@ -40,3 +40,5 @@ fly.toml
 test-results/
 playwright-report/
 config.bat
+
+# Local secrets — never commit

@@ -1,0 +1,3 @@
+# Chat Continuity
+
+Use [APCP navigation](https://github.com/Rilan-Dev/ai-reusable-libraries/tree/e56798472428719a8e1e43a0a55f441d6bb177b0/project-control/NAVIGATION.md). Read AGENTS.md, this file, NEXT_ACTION, phase, authorization, state, plan, risk/evidence records, then Git. The engine is a separate repository, not the current Compose project. Standalone Development 3193eec717a8703a02bbc89dedfd906d8eff087d; Manager integration repository Rilan-Dev/camofox-manager at 2a58e590. Production stack uses /docker/camofox-manager, not standalone checkout. Master remains unchanged and contains known flagged paths.

@@ -13,13 +13,20 @@ permissions:
   id-token: write
 
 jobs:
+  source-integrity:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/source-integrity.yml
+
   dry-run:
+    needs: source-integrity
     if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
     uses: openclaw/clawhub/.github/workflows/package-publish.yml@main
     with:
       dry_run: true
 
   publish:
+    needs: source-integrity
     if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')
     uses: openclaw/clawhub/.github/workflows/package-publish.yml@main
     with:
@@ -28,8 +35,8 @@ jobs:
       clawhub_token: ${{ secrets.CLAWHUB_TOKEN }}
 
   notify-agenthook:
-    needs: [dry-run, publish]
-    if: always() && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/'))
+    needs: [source-integrity, dry-run, publish]
+    if: ${{ always() && needs.source-integrity.result == 'success' && (github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/')) }}
     uses: ./.github/workflows/agenthook-notify.yml
     with:
       kind: release

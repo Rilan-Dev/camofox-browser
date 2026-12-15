@@ -8,6 +8,9 @@ FROM node:22-trixie-slim AS camofox-browser
 # Update these when upgrading Camoufox
 ARG CAMOUFOX_VERSION=152.0.4
 ARG CAMOUFOX_RELEASE=beta.28
+# Published upstream release digests; update with the pinned release.
+ARG CAMOUFOX_SHA256_AMD64=924f3109ccd6d47cd6a0384d67a345fadf975d48b6319f8dbbd5954c588982bd
+ARG CAMOUFOX_SHA256_ARM64=3a105a2fc929e80a79b4b7fce2c93ed62c4fb2c877f3c1ed2a5d66a1c4fe968f
 ARG TARGETARCH
 ARG YT_DLP_VERSION=2026.08.19
 ARG YT_DLP_SHA256=1fa6733c37ea6fb51c99ad8fe785e7b7e5f3246c9b980230329d4fb72ed8d4d6
@@ -50,19 +53,20 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Pre-bake Camoufox browser binary into image (downloaded at build time)
-# Note: unzip returns exit code 1 for warnings (Unicode filenames), so we use || true and verify
+# Note: unzip returns exit code 1 for warnings (Unicode filenames), so we allow only warning exit 1 and verify
 # -f so a 404 fails here instead of writing "Not Found" into the .zip: without it the
 # build dies three commands later on "unzip: cannot find zipfile directory", which
 # points at the archive rather than at the URL that was actually wrong. Note the Linux
 # BuildKit supplies TARGETARCH; map its names to Camoufox release asset names.
 RUN case "${TARGETARCH}" in \
-      amd64) CAMOUFOX_ARCH="x86_64" ;; \
-      arm64) CAMOUFOX_ARCH="arm64" ;; \
+      amd64) CAMOUFOX_ARCH="x86_64"; CAMOUFOX_SHA256="$CAMOUFOX_SHA256_AMD64" ;; \
+      arm64) CAMOUFOX_ARCH="arm64"; CAMOUFOX_SHA256="$CAMOUFOX_SHA256_ARM64" ;; \
       *) echo "Unsupported architecture: ${TARGETARCH}" >&2; exit 1 ;; \
     esac \
     && mkdir -p /root/.cache/camoufox \
     && curl -fL -o /tmp/camoufox.zip "https://github.com/daijro/camoufox/releases/download/v${CAMOUFOX_VERSION}-${CAMOUFOX_RELEASE}/camoufox-${CAMOUFOX_VERSION}-${CAMOUFOX_RELEASE}-lin.${CAMOUFOX_ARCH}.zip" \
-    && (unzip -q /tmp/camoufox.zip -d /root/.cache/camoufox || true) \
+    && printf '%s  %s\n' "$CAMOUFOX_SHA256" /tmp/camoufox.zip | sha256sum -c - \
+    && (unzip -q /tmp/camoufox.zip -d /root/.cache/camoufox || test "$?" -eq 1) \
     && rm /tmp/camoufox.zip \
     && chmod -R 755 /root/.cache/camoufox \
     && echo "{\"version\":\"${CAMOUFOX_VERSION}\",\"release\":\"${CAMOUFOX_RELEASE}\"}" > /root/.cache/camoufox/version.json \

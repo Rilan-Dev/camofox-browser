@@ -45,3 +45,9 @@ playwright-report/
 .env
 .env.local
 .vscode/
+# Local secrets — never commit
+.env.*
+.env.local
+.vscode/
+.env.local
+.vscode/

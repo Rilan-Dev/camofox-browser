@@ -11,7 +11,7 @@ describe('persistence plugin', () => {
   beforeEach(async () => {
     tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'camofox-persist-plugin-'));
     events = createPluginEvents();
-    mockApp = { delete: jest.fn() };
+    mockApp = { delete: jest.fn(), post: jest.fn() };
     ctx = {
       events,
       config: { cookiesDir: path.join(tmpDir, 'cookies') },

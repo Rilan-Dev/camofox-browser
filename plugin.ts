@@ -17,6 +17,7 @@ import { launchServer } from "./lib/launcher.js";
 // OpenClaw and MCP expose identical tool schemas, REST routes, auth, and response
 // shaping, so they cannot drift.
 import { TOOL_DEFS, runTool, adaptResponse } from "./lib/mcp-tool-contracts.mjs";
+import { normalizeOpenClawContent } from "./lib/openclaw-content.mjs";
 
 // Get plugin directory - works in both ESM and CJS contexts
 const getPluginDir = (): string => {
@@ -53,7 +54,7 @@ async function startServer(
   pluginCfg?: PluginConfig
 ): Promise<ChildProcess> {
   const cfg = loadConfig();
-  const env: Record<string, string> = { ...cfg.serverEnv };
+  const env: Record<string, string> = Object.fromEntries(Object.entries(cfg.serverEnv).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
   if (pluginCfg?.maxSessions != null) env.MAX_SESSIONS = String(pluginCfg.maxSessions);
   if (pluginCfg?.maxTabsPerSession != null) env.MAX_TABS_PER_SESSION = String(pluginCfg.maxTabsPerSession);
   if (pluginCfg?.sessionTimeoutMs != null) env.SESSION_TIMEOUT_MS = String(pluginCfg.sessionTimeoutMs);
@@ -169,7 +170,7 @@ export default function register(api: OpenClawPluginApi) {
           baseUrl,
           cfg
         );
-        return { content: adaptResponse(spec, payload), details: {} };
+        return { content: normalizeOpenClawContent(adaptResponse(spec, payload)), details: {} };
       },
     }), { name: def.name });
   }

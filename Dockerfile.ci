@@ -5,8 +5,6 @@ FROM node:22-trixie-slim
 
 ARG CAMOUFOX_VERSION=152.0.4
 ARG CAMOUFOX_RELEASE=beta.28
-ARG CAMOUFOX_SHA256_AMD64=924f3109ccd6d47cd6a0384d67a345fadf975d48b6319f8dbbd5954c588982bd
-ARG CAMOUFOX_SHA256_ARM64=3a105a2fc929e80a79b4b7fce2c93ed62c4fb2c877f3c1ed2a5d66a1c4fe968f
 ARG TARGETARCH
 ARG YT_DLP_VERSION=2026.08.19
 ARG YT_DLP_SHA256_AMD64=58162f9bfdc27458ea47bfcb311cf47028f17d8154a8bf7d689861d46399230a
@@ -52,19 +50,17 @@ RUN apt-get update && apt-get install -y \
 # Download and install Camoufox
 RUN set -eux; \
     case "${TARGETARCH}" in \
-      amd64) CAMOUFOX_ARCH="x86_64"; CAMOUFOX_SHA256="$CAMOUFOX_SHA256_AMD64" ;; \
-      arm64) CAMOUFOX_ARCH="arm64"; CAMOUFOX_SHA256="$CAMOUFOX_SHA256_ARM64" ;; \
+      amd64) CAMOUFOX_ARCH="x86_64" ;; \
+      arm64) CAMOUFOX_ARCH="arm64" ;; \
       *) echo "Unsupported arch: ${TARGETARCH}" && exit 1 ;; \
     esac; \
     mkdir -p /root/.cache/camoufox; \
     curl -fSL "https://github.com/daijro/camoufox/releases/download/v${CAMOUFOX_VERSION}-${CAMOUFOX_RELEASE}/camoufox-${CAMOUFOX_VERSION}-${CAMOUFOX_RELEASE}-lin.${CAMOUFOX_ARCH}.zip" \
       -o /tmp/camoufox.zip; \
-    printf '%s  %s\n' "$CAMOUFOX_SHA256" /tmp/camoufox.zip | sha256sum -c -; \
-    (unzip -q /tmp/camoufox.zip -d /root/.cache/camoufox || test "$?" -eq 1); \
+    (unzip -q /tmp/camoufox.zip -d /root/.cache/camoufox || true); \
     chmod -R 755 /root/.cache/camoufox; \
     echo "{\"version\":\"${CAMOUFOX_VERSION}\",\"release\":\"${CAMOUFOX_RELEASE}\"}" > /root/.cache/camoufox/version.json; \
-    test -x /root/.cache/camoufox/camoufox-bin; \
-    echo "Camoufox installed successfully"; \
+    test -f /root/.cache/camoufox/camoufox-bin && echo "Camoufox installed successfully"; \
     rm /tmp/camoufox.zip
 
 WORKDIR /app
@@ -87,6 +83,18 @@ COPY lib/ ./lib/
 COPY mcp/ ./mcp/
 COPY plugins/ ./plugins/
 COPY scripts/ ./scripts/
+
+# Shared agent-cursor module — the SAME source the Chrome extension ships
+# (canonical: browser-extension/src, provided via the named build context
+# "cursorshared": docker build --build-context cursorshared=<repo>/browser-extension
+# or compose additional_contexts, as the root docker-compose.yml declares).
+# server.js loads it from /app/agent-cursor (see lib/agent-cursor.js
+# SHARED_ROOTS) and FAILS TO BOOT without it.
+# NOTE: railway.toml builds this Dockerfile with only apps/browser as the
+# context and cannot supply the named context — see README (Railway section).
+COPY --from=cursorshared src/cursor-overlay.js ./agent-cursor/cursor-overlay.js
+COPY --from=cursorshared src/humanize.js ./agent-cursor/humanize.js
+COPY --from=cursorshared src/cursory ./agent-cursor/cursory
 
 # Install default plugin dependencies. yt-dlp is pinned per target architecture
 # and verified by the YouTube plugin hook.

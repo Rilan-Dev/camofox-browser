@@ -205,5 +205,126 @@ export async function register(app, ctx, pluginConfig = {}) {
     }
   });
 
+  // --- Cross-session OAuth/login inheritance ---
+  //
+  // POST /sessions/:userId/inherit { fromUserId }
+  //
+  // Copies another user's persisted storage state (cookies + localStorage)
+  // onto THIS user, so a restored/new session can reuse logins completed in
+  // a previous session (e.g. Google OAuth finished in agent-309, reused by
+  // its successor agent-313 after a crash-restore).
+  //
+  // What it does:
+  //   1. Loads the source user's storage-state.json from disk.
+  //   2. Persists it into the TARGET user's hashed profile dir (so the very
+  //      next session:creating hook restores it into the new context).
+  //   3. If the target user has an ACTIVE live session, immediately imports
+  //      the cookies into the running context too (context.addCookies) — the
+  //      operator sees the login without restarting the session.
+  //
+  // Cookies are the critical auth carriers (Google SID/SAPISID/__Secure-*,
+  // LinkedIn li_at/bcookie). localStorage origins are persisted to disk for
+  // the next restart but cannot be injected into a live context without a
+  // page on that origin — acceptable tradeoff.
+  app.post('/sessions/:userId/inherit', ctx.auth(), async (req, res) => {
+    const userId = ctx.normalizeUserId(req.params.userId);
+    const fromUserId = ctx.normalizeUserId(req.body?.fromUserId);
+
+    if (!fromUserId) {
+      return res.status(400).json({ error: 'Missing "fromUserId" in request body' });
+    }
+    if (fromUserId === userId) {
+      return res.status(400).json({ error: 'Cannot inherit from the same userId' });
+    }
+
+    try {
+      // 1) Load the source state from disk.
+      const { storageStatePath: fromPath } = getUserPersistencePaths(profileDir, fromUserId);
+      let sourceState;
+      try {
+        sourceState = JSON.parse(await fs.readFile(fromPath, 'utf8'));
+      } catch (err) {
+        if (err?.code === 'ENOENT') {
+          return res.status(404).json({
+            error: `No persisted storage state for ${fromUserId}`,
+            fromUserId,
+          });
+        }
+        throw err;
+      }
+      if (!sourceState || !Array.isArray(sourceState.cookies)) {
+        return res.status(422).json({ error: 'Source storage state is malformed (no cookies array)' });
+      }
+
+      // 2) Persist the source state into the target's profile dir.
+      //    This makes the NEXT session for this user start logged-in.
+      const result = await persistStorageState({
+        profileDir,
+        userId,
+        storageState: sourceState,
+        logger,
+        indexedDB,
+      });
+      if (!result.persisted) {
+        return res.status(500).json({ error: 'Failed to persist inherited storage state', detail: result.reason });
+      }
+
+      // 3) Live-import cookies if the target session is running right now.
+      let liveImported = 0;
+      const context = activeSessions.get(userId);
+      if (context) {
+        try {
+          // Playwright storageState cookies are already in addCookies format.
+          await context.addCookies(sourceState.cookies);
+          liveImported = sourceState.cookies.length;
+          log('info', 'inherited cookies imported into live session', {
+            reqId: req.reqId,
+            userId,
+            fromUserId,
+            count: liveImported,
+          });
+        } catch (err) {
+          // Live import is best-effort — the on-disk copy already succeeded,
+          // so the login survives the next session restart regardless.
+          log('warn', 'live cookie import failed during inherit', {
+            reqId: req.reqId,
+            userId,
+            fromUserId,
+            error: err.message,
+          });
+        }
+      }
+
+      log('info', 'storage state inherited', {
+        reqId: req.reqId,
+        userId,
+        fromUserId,
+        cookieCount: sourceState.cookies.length,
+        originCount: Array.isArray(sourceState.origins) ? sourceState.origins.length : 0,
+        liveImported,
+        path: result.storageStatePath,
+      });
+
+      res.json({
+        ok: true,
+        userId,
+        fromUserId,
+        cookieCount: sourceState.cookies.length,
+        originCount: Array.isArray(sourceState.origins) ? sourceState.origins.length : 0,
+        liveImported,
+        storageStatePath: result.storageStatePath,
+      });
+    } catch (err) {
+      log('error', 'storage state inherit failed', {
+        reqId: req.reqId,
+        userId,
+        fromUserId,
+        error: err.message,
+      });
+      res.status(500).json({ error: ctx.safeError(err) });
+    }
+  });
+
+  log('info', 'persistence plugin: registered POST /sessions/:userId/inherit');
   log('info', 'persistence plugin: registered DELETE /sessions/:userId/storage_state');
 }

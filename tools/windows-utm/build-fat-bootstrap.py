@@ -3,8 +3,6 @@
 import argparse, binascii, math, os, struct
 from pathlib import Path, PurePosixPath
 
-import utils.transport
-import utils.session
 BLOCK = 2048
 
 

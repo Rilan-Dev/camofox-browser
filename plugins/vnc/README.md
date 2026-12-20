@@ -137,6 +137,37 @@ Export the full Playwright storage state (cookies + localStorage origins) for a 
 - `403` — Missing or invalid API key
 - `500` — Context is dead or storageState export failed
 
+## Frame-paint probe (attach-time integrity gate)
+
+A successful RFB handshake proves nothing about pixels — the observed CF-13
+production failure was a viewer showing "Live browser" over a canvas that
+stayed black forever because the clipped X11 window was off-screen or
+occluded. Since this build, `POST /sessions/:userId/vnc/attach` refuses to
+hand out a WebSocket ticket until the session's freshly spawned x11vnc has
+delivered **two sequential painted framebuffer updates** to a built-in
+probe client (raw RFB, 32bpp Raw encoding, non-incremental full-frame
+requests — a full resend is forced even when nothing changed, so the check
+is deterministic without touching input):
+
+- The probe speaks security type None, or classic VNC DES challenge/response
+  when `-rfbauth` is configured (it uses the same `VNC_PASSWORD`).
+- Black/empty framebuffer, a stalled update path, or a handshake failure →
+  the bridge tears the pair down and fails attach with an actionable 503
+  ("framebuffer did not paint" / "frame probe failed (<phase>)"). The
+  Manager viewer then falls back to its working screenshot transport instead
+  of presenting a silently black "live" view.
+- The session's window grid is clamped to the ACTUAL Xvfb screen geometry
+  (queried once via `xdotool getdisplaygeometry`): a window moved into an
+  off-screen slot is exactly the black-canvas failure mode, so slots beyond
+  what the real screen fits are never handed out.
+- Probe evidence (`width`, `height`, `updates`, `ms`) is logged at attach,
+  emitted on `vnc:session:attached` and surfaced via
+  `GET /sessions/:userId/vnc/status` as `frame`.
+
+| Source | Variable | Description | Default |
+|--------|----------|-------------|---------|
+| env | `VNC_FRAME_PROBE_TIMEOUT_MS` | Overall probe budget per attach | `3500` |
+
 ## Configuration
 
 | Source | Variable | Description | Default |
@@ -182,4 +213,6 @@ The plugin declares its apt dependencies in `apt.txt` — these are installed au
 | `vnc:watcher:started` | `{ pid }` | Watcher process spawned |
 | `vnc:watcher:stopped` | `{ code, signal }` | Watcher exited |
 | `vnc:storage:exported` | `{ userId, cookies, origins }` | Storage state exported via API |
+| `vnc:session:attached` | `{ userId, windowId, frame }` | Per-session bridge attached; `frame` carries the probe evidence |
+| `vnc:session:detached` | `{ userId, reason }` | Per-session bridge detached (explicit, process exit, session destroyed) |
 | `session:storage:export` | `{ userId, storageState }` | Awaited after export; the persistence plugin writes the same snapshot to disk without serializing the browser again |

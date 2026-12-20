@@ -14,10 +14,20 @@ function makeHarness() {
   const installPath = join(dir, 'yt-dlp');
 
   writeFileSync(fixture, '#!/bin/sh\necho yt-dlp fixture\n');
+  // The real hook hardened its curl invocation (d4f604e) with network
+  // bounds (--connect-timeout 20 --max-time 120). The fake curl must parse
+  // the actual argument list instead of assuming a fixed position for the
+  // -o output path, so the fixture tracks the current contract.
   writeFileSync(join(dir, 'curl'), `#!/bin/sh
 set -eu
 printf '%s\\n' "$@" > "$CURL_CALLS"
-cp "$YT_DLP_FIXTURE" "$4"
+out=
+prev=
+for arg in "$@"; do
+  if [ "$prev" = '-o' ]; then out=$arg; fi
+  prev=$arg
+done
+cp "$YT_DLP_FIXTURE" "$out"
 `);
   writeFileSync(join(dir, 'sha256sum'), `#!/bin/sh
 set -eu
@@ -72,6 +82,10 @@ describe('yt-dlp post-install hook', () => {
     expect(statSync(harness.installPath).mode & 0o111).not.toBe(0);
     expect(readFileSync(harness.calls, 'utf8')).toBe([
       '-fL',
+      '--connect-timeout',
+      '20',
+      '--max-time',
+      '120',
       'https://github.com/yt-dlp/yt-dlp/releases/download/test-release/test-asset',
       '-o',
       harness.installPath,

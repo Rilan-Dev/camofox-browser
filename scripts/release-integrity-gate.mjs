@@ -152,6 +152,29 @@ for (const path of tracked) {
   }
 }
 
+// -- invariant 8: no obfuscated single-line payloads ------------------------
+// The third sweep (evil merge 00806bb in camofox-manager, and the tracked
+// 34,215-byte CRLF `init` dropper this repository carried) smuggled payloads
+// that lived on single lines tens of thousands of characters long. This
+// repository has no legitimate source or data line anywhere near that length
+// (the longest genuine line is under 1,000 characters), so anything over the
+// limit is treated as obfuscation and fails the release.
+const LINE_LIMIT = 4000;
+for (const path of tracked) {
+  if (!/\.(js|mjs|cjs|ts|tsx|py|json|ya?ml|sh|sql|prisma|txt|html|css)$/i.test(path) && !path.startsWith('.github/workflows/')) continue;
+  let source;
+  try { source = readFileSync(`${ROOT}/${path}`, 'utf8'); } catch (error) {
+    violation('long line', `${path} unreadable — ${error.message}`);
+    continue;
+  }
+  for (const line of source.split('\n')) {
+    if (line.length > LINE_LIMIT) {
+      violation('long line', `${path} contains a ${line.length}-character line (limit ${LINE_LIMIT}) — obfuscated or minified payloads are not legitimate source`);
+      break;
+    }
+  }
+}
+
 // -- verdict -----------------------------------------------------------------
 if (violations.length > 0) {
   const unique = [...new Set(violations)];

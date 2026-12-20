@@ -1,7 +1,10 @@
 # VNC stack: x11vnc attaches to Camoufox's Xvfb, noVNC + websockify expose it over HTTP
 x11vnc
-novnc
+# The static noVNC web client is installed from a digest-pinned upstream archive.
+websockify
 python3-websockify
 # Utilities for display detection
 net-tools
 procps
+# Per-session window lookup (session-vnc-bridge.js clips x11vnc to one session's window)
+xdotool

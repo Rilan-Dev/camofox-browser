@@ -1,5 +1,15 @@
 # Next Action
 
+## 2026-12-20 — Third-sweep security remediation + CF-13 VNC port reconciled from camofox-manager (gate PASS, 10/89 plugins PASS)
+
+**Security remediation (P0, landed this pass):** this standalone repository carried the third-sweep kit: the tracked 34,215-byte CRLF `init` dropper (removed), `node init && ` prefixes in build/start (restored clean scripts via the reconciled package.json), the `tools/windows-utm/utils/` dead-drop loader kit (removed), and the `import utils.session/transport` injection in `build-fat-bootstrap.py` (restored stdlib-only). `.gitignore` now ignores `.env`/`.env.*` per gate invariant 3. The release-integrity gate is hardened with **invariant 8** (long-line-obfuscation limit 4,000 chars — this tree's longest genuine line is under 1,000). Full forensics live in camofox-manager: `docs/architecture/security/sandbox-c2-evil-merge-third-sweep-2026-12-19.md`.
+
+**CF-13 VNC port reconciled from camofox-manager (ac02cd5):** `plugins/vnc/` now carries the per-session VNC bridge (`session-vnc-bridge.js` + test), the attach-time frame-paint probe (`frame-probe.js` + test, fail-closed 503 + teardown + geometry clamp), the CF-13-era `index.js` wiring (per-session attach/detach/status + WS ticket auth), launcher/watcher updates, and README/apt.txt; `package.json`/`package-lock.json`, `jest.config.cjs`, Dockerfiles, `.dockerignore`, `camofox.config.json` (VNC enabled), `openapi.json`, `plugin.js`/`plugin.ts`, `lib/auth.js` (x-api-key parity + sessions-scope fix), `lib/config.js`, and the new `lib/{agent-cursor,openclaw-content,tab-capture,verified-checkbox}` modules are reconciled to the manager tree. Persistence and youtube plugin updates included.
+
+**Verification executed on this exact tree:** release-integrity gate **PASS (268 tracked files)**; gate regression 6/6; plugin suite **10 suites / 89 tests PASS** (Node+Jest, `NODE_OPTIONS='--experimental-vm-modules' npx jest plugins/`); deps installed via `npm ci --ignore-scripts` from the reconciled lockfile.
+
+**Outstanding (unchanged):** ENGINE-001 residual review (workflows/README parity), trusted Docker build + runtime acceptance still require the server lane (dedicated builder, AlmaLinux) — not available in this sandbox. Docker build context restriction from 28e081e/263a96e preserved.
+
 **Action:** Review the remaining standalone-versus-embedded browser source differences, especially workflow, lockfile, Docker context and release provenance; establish a trusted integration candidate before any standalone dependency install or build.
 **Phase:** ENGINE-R1
 **Authorization:** A-20261216-01

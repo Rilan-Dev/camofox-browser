@@ -243,6 +243,24 @@
                     },
                     "consecutiveFailures": {
                       "type": "integer"
+                    },
+                    "build": {
+                      "type": "object",
+                      "description": "Build provenance (safe values only — no paths, no secrets).",
+                      "properties": {
+                        "version": {
+                          "type": "string"
+                        },
+                        "commit": {
+                          "type": "string"
+                        },
+                        "buildId": {
+                          "type": "string"
+                        },
+                        "builtAt": {
+                          "type": "string"
+                        }
+                      }
                     }
                   }
                 }
@@ -290,6 +308,274 @@
           },
           "404": {
             "description": "Metrics disabled.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "List all active sessions with userIds and sessionKeys",
+        "description": "Returns all active runtime sessions with their userIds, sessionKeys, tab counts, and last access times.",
+        "responses": {
+          "200": {
+            "description": "List of active sessions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "sessionKeys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "tabCount": {
+                            "type": "integer"
+                          },
+                          "lastAccess": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "activeSessions": {
+                      "type": "integer"
+                    },
+                    "activeTabs": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/{userId}/tabs": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "List all tabs for a specific userId",
+        "description": "Returns all tabs for the given userId with their sessionKeys, URLs, and states.",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of tabs for the user",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "userId": {
+                      "type": "string"
+                    },
+                    "tabs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "tabId": {
+                            "type": "string"
+                          },
+                          "sessionKey": {
+                            "type": "string"
+                          },
+                          "url": {
+                            "type": "string"
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "refsAvailable": {
+                            "type": "boolean"
+                          }
+                        }
+                      }
+                    },
+                    "totalTabs": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "User not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/all": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Get complete snapshot of all users, sessions, and tabs",
+        "description": "Returns a complete snapshot of all active sessions, their tabs, and metadata.",
+        "responses": {
+          "200": {
+            "description": "Complete system snapshot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "users": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "sessionKeys": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "tabs": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "tabId": {
+                                  "type": "string"
+                                },
+                                "sessionKey": {
+                                  "type": "string"
+                                },
+                                "url": {
+                                  "type": "string"
+                                },
+                                "title": {
+                                  "type": "string"
+                                },
+                                "refsAvailable": {
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          },
+                          "tabCount": {
+                            "type": "integer"
+                          },
+                          "lastAccess": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "activeSessions": {
+                      "type": "integer"
+                    },
+                    "activeTabs": {
+                      "type": "integer"
+                    },
+                    "totalUsers": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/sessions/persisted": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "List all persisted user profiles (from disk)",
+        "description": "Returns all user profiles that have persisted storage state on disk (cookies + localStorage).",
+        "responses": {
+          "200": {
+            "description": "List of persisted user profiles",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "profiles": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "userId": {
+                            "type": "string"
+                          },
+                          "cookieCount": {
+                            "type": "integer"
+                          },
+                          "originCount": {
+                            "type": "integer"
+                          },
+                          "lastModified": {
+                            "type": "number"
+                          }
+                        }
+                      }
+                    },
+                    "totalProfiles": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Persistence not configured",
             "content": {
               "application/json": {
                 "schema": {
@@ -557,6 +843,53 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}/activate": {
+      "post": {
+        "tags": [
+          "Interaction"
+        ],
+        "summary": "Activate a browser tab",
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userId"
+                ],
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Tab activated"
+          },
+          "400": {
+            "description": "Missing userId"
+          },
+          "404": {
+            "description": "Tab not found"
           }
         }
       }
@@ -1197,6 +1530,63 @@
         }
       }
     },
+    "/tabs/{tabId}/set-checked": {
+      "post": {
+        "tags": [
+          "Interaction"
+        ],
+        "summary": "Set a checkbox or radio input to an exact checked state",
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userId",
+                  "checked"
+                ],
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string"
+                  },
+                  "selector": {
+                    "type": "string"
+                  },
+                  "checked": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Checked state updated"
+          },
+          "400": {
+            "description": "Invalid or missing selector or checked state"
+          },
+          "404": {
+            "description": "Tab not found"
+          }
+        }
+      }
+    },
     "/tabs/{tabId}/press": {
       "post": {
         "tags": [
@@ -1317,6 +1707,182 @@
                   "properties": {
                     "ok": {
                       "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tab not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}/hover": {
+      "post": {
+        "tags": [
+          "Interaction"
+        ],
+        "summary": "Hover the pointer over an element (no press, no activation)",
+        "description": "Glides the recorded-trajectory pointer to the element's center and reports the live :hover state as the verifiable outcome. The element is never pressed, so hover-only menus and captions reveal normally.",
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userId"
+                ],
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "ref": {
+                    "type": "string",
+                    "description": "Snapshot element reference."
+                  },
+                  "selector": {
+                    "type": "string",
+                    "description": "CSS selector fallback."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Hover result with the verified :hover state.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "hovered": {
+                      "type": "boolean",
+                      "description": "The element's live :hover state after the travel."
+                    },
+                    "method": {
+                      "type": "string",
+                      "description": "trajectory (humanized move) or native (locator.hover fallback)."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Tab not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}/drag": {
+      "post": {
+        "tags": [
+          "Interaction"
+        ],
+        "summary": "Drag the source element onto the target element",
+        "description": "Presses on the source element's center, travels the recorded trajectory to the target's center with the button held, then releases. HTML5-draggable pages fall back to Playwright's dragAndDrop when the pointer drag does not land. An optional verifySelector (+ verifyText) reads back page state so the result proves the drop.",
+        "parameters": [
+          {
+            "name": "tabId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "userId"
+                ],
+                "properties": {
+                  "userId": {
+                    "type": "string"
+                  },
+                  "sourceRef": {
+                    "type": "string",
+                    "description": "Snapshot reference of the element to drag."
+                  },
+                  "sourceSelector": {
+                    "type": "string",
+                    "description": "CSS selector of the element to drag."
+                  },
+                  "targetRef": {
+                    "type": "string",
+                    "description": "Snapshot reference of the drop target."
+                  },
+                  "targetSelector": {
+                    "type": "string",
+                    "description": "CSS selector of the drop target."
+                  },
+                  "verifySelector": {
+                    "type": "string",
+                    "description": "Optional CSS selector whose text is read back to prove the drop."
+                  },
+                  "verifyText": {
+                    "type": "string",
+                    "description": "Text that must appear in verifySelector after the drop."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Drag result with the optional page-state verification.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "method": {
+                      "type": "string",
+                      "description": "pointer or dragAndDrop."
+                    },
+                    "verification": {
+                      "type": "object",
+                      "nullable": true
                     }
                   }
                 }
@@ -1682,6 +2248,88 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/tabs/{tabId}/capture": {
+      "get": {
+        "tags": [
+          "Tabs"
+        ],
+        "summary": "Read the bounded per-tab diagnostics capture (#130).",
+        "description": "Redacted, bounded per-tab events (console / pageerror / request / response / requestfailed) with method, status, timing and correlation IDs. No headers, bodies, cookies or payloads are ever recorded; URL queries/fragments are redacted. Requires an explicit capture start — no retroactive events exist while idle.\n",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "userId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Owning session user id."
+          },
+          {
+            "in": "query",
+            "name": "kinds",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Comma-separated subset (console,pageerror,request,response,requestfailed)."
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "schema": {
+              "type": "number"
+            },
+            "description": "Epoch-milliseconds lower bound."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Capture state, per-kind counts and redacted events."
+          },
+          "404": {
+            "description": "Tab not found."
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Tabs"
+        ],
+        "summary": "Control the per-tab diagnostics capture lifecycle (#130).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "action"
+                ],
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "start",
+                      "stop",
+                      "clear"
+                    ],
+                    "description": "start attaches the redacted listeners; stop detaches them; clear empties the rings."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The resulting capture state."
+          },
+          "404": {
+            "description": "Tab not found."
           }
         }
       }
@@ -3017,6 +3665,134 @@
           },
           "404": {
             "description": "Tab not found.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/agent-cursor/config": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Get the active agent cursor configuration",
+        "description": "Returns the operator's cursor configuration (custom icon, scale, hotspot) currently active in this managed browser runtime — the config injected into every session context's cursor overlay. Used by the Manager for verification/heal checks.\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The active cursor configuration (config is null until the Manager pushes one; the overlay then renders its built-in default cursor).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "config": {
+                      "type": "object",
+                      "nullable": true,
+                      "properties": {
+                        "icon": {
+                          "type": "object",
+                          "nullable": true,
+                          "description": "Custom icon as raw RGBA pixels ({width, height, rgba[]}), or null for the built-in vector cursor."
+                        },
+                        "scale": {
+                          "type": "number",
+                          "description": "Render scale multiplier (0.5-2)."
+                        },
+                        "hotspot": {
+                          "type": "string",
+                          "enum": [
+                            "corner",
+                            "center"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Push a cursor configuration (managed hop of the settings distribution)",
+        "description": "The Manager pushes the operator's cursor config here. It is persisted (survives restarts), injected into every NEW session context via the overlay bootstrap init script, and hot-swapped on every live page of every existing session. Body is either the config object itself or `{config: {...}}`. Same validation rules the Manager and the Chrome extension enforce (defense in depth).\n",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "config": {
+                    "type": "object",
+                    "properties": {
+                      "icon": {
+                        "type": "object",
+                        "nullable": true,
+                        "description": "Custom icon as raw RGBA pixels: {width: 1-128, height: 1-128, rgba: width*height*4 integers 0-255}. Null restores the built-in vector cursor."
+                      },
+                      "scale": {
+                        "type": "number",
+                        "description": "Render scale multiplier (0.5-2, default 1)."
+                      },
+                      "hotspot": {
+                        "type": "string",
+                        "enum": [
+                          "corner",
+                          "center"
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Configuration stored and applied.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "ok": {
+                      "type": "boolean"
+                    },
+                    "config": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid configuration.",
             "content": {
               "application/json": {
                 "schema": {

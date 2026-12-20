@@ -4,6 +4,7 @@
 !Dockerfile
 !Dockerfile.ci
 !camofox.config.json
+!lib/agent-cursor.js
 !lib/auth.js
 !lib/browser-errors.js
 !lib/browser-identity.js
@@ -26,6 +27,7 @@
 !lib/metrics.js
 !lib/new-page-recovery.js
 !lib/openapi.js
+!lib/openclaw-content.mjs
 !lib/page-lease.js
 !lib/page-structure.js
 !lib/persistence.js
@@ -40,9 +42,11 @@
 !lib/select-option.js
 !lib/sentry.js
 !lib/snapshot.js
+!lib/tab-capture.mjs
 !lib/tmp-cleanup.js
 !lib/tracing.js
 !lib/upload-paths.js
+!lib/verified-checkbox.js
 !lib/visible-selector.js
 !lib/windows-processes.js
 !mcp/README.md
@@ -57,6 +61,7 @@
 !plugins/persistence/AGENTS.md
 !plugins/persistence/README.md
 !plugins/persistence/index.js
+!plugins/persistence/persistence-boundary.test.js
 !plugins/persistence/persistence.test.js
 !plugins/persistence/plugin.test.js
 !plugins/vnc/AGENTS.md
@@ -64,6 +69,8 @@
 !plugins/vnc/apt.txt
 !plugins/vnc/index.js
 !plugins/vnc/plugin.json
+!plugins/vnc/session-vnc-bridge.js
+!plugins/vnc/session-vnc-bridge.test.js
 !plugins/vnc/spawn.js
 !plugins/vnc/vnc-launcher.js
 !plugins/vnc/vnc-launcher.test.js
@@ -80,15 +87,16 @@
 !plugins/youtube/youtube.test.js
 !postinstall.js
 !scripts/exec.js
+!scripts/fetch-release-archive.sh
 !scripts/generate-openapi.js
 !scripts/install-plugin-deps.sh
+!scripts/install-novnc-assets.sh
 !scripts/mcp-call.mjs
 !scripts/mcp-run.mjs
 !scripts/plugin.js
 !scripts/plugin.test.js
 !scripts/postinstall.js
 !scripts/postinstall.test.js
-!scripts/release-integrity-gate.mjs
 !scripts/sync-version.js
 !scripts/test-mcp-package.mjs
 !scripts/test-mcp.mjs

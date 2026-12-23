@@ -133,6 +133,7 @@ const IOC_PATTERNS = [
 const EVIDENCE_ALLOWLIST = new Set([
   'docs/architecture/security/sandbox-c2-loader-evidence-2026-12-04.md',
   'docs/architecture/security/sandbox-c2-reintroduction-evidence-2026-12-14.md',
+  'docs/architecture/security/sandbox-c2-evil-merge-fourth-sweep-2026-12-23.md',
   // This checker necessarily spells out the IOCs it tests for.
   'scripts/release-integrity-gate.mjs',
 ]);

@@ -42,25 +42,4 @@ fly.toml
 # Test artifacts
 test-results/
 playwright-report/
-.env
-.env.local
-.vscode/
 # Local secrets — never commit
-.env
-.env.local
-.vscode/
-.env
-.env.local
-.vscode/
-.env
-.env.local
-.vscode/
-.env
-.env.local
-.vscode/
-.env
-.env.local
-.vscode/
-.env
-.env.local
-.vscode/
